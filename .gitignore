@@ -37,9 +37,9 @@ ENV/
 .DS_Store
 Thumbs.db
 
-# Model files (if they're large)
-*.pkl
-*.joblib
+# Model files (if they're large) - excluding specific model files
+# *.pkl
+# *.joblib
 
 # Logs
 *.log

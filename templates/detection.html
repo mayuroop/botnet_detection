@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Botnet Detection – BotShield AI</title>
+    <meta
+      name="description"
+      content="Submit network flow features to classify traffic as botnet or normal using the trained ML model."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">
+        <span class="brand-icon">🛡</span>
+        <span class="brand-name"
+          >BotShield <span class="brand-accent">AI</span></span
+        >
+      </div>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/detection" class="active">Detection</a></li>
+        <li><a href="/live">Live</a></li>
+      </ul>
+    </nav>
+
+    <div class="page-header">
+      <div class="container">
+        <h1 class="page-title">⚡ Botnet Detection Engine</h1>
+        <p class="page-sub">
+          Enter network flow feature values or upload a sample to classify
+          traffic as BOTNET or NORMAL.
+        </p>
+      </div>
+    </div>
+
+    {% if not model_ready %}
+    <div class="status-banner warning">
+      <span>⚠</span>
+      <span
+        >Model not trained yet. Run
+        <code>python model/train_model.py</code> first.</span
+      >
+    </div>
+    {% endif %}
+
+    <div class="container detect-container">
+      <div class="detect-layout">
+        <!-- ── Input Panel ────────────────────────────────────────────────── -->
+        <div class="detect-panel">
+          <div class="panel-header">
+            <h2>🔬 Network Flow Features</h2>
+            <div class="panel-actions">
+              <button
+                class="btn btn-sm btn-sample-bot"
+                id="fillBotnetBtn"
+                onclick="fillSample('botnet')"
+              >
+                ⚠ Botnet Sample
+              </button>
+              <button
+                class="btn btn-sm btn-sample-ben"
+                id="fillNormalBtn"
+                onclick="fillSample('normal')"
+              >
+                ✅ Normal Sample
+              </button>
+              <button
+                class="btn btn-sm btn-outline"
+                id="clearBtn"
+                onclick="clearForm()"
+              >
+                🗑 Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="feature-search-wrap">
+            <input
+              type="text"
+              id="featureSearch"
+              placeholder="🔍 Search features…"
+              oninput="filterFeatures(this.value)"
+              class="feature-search"
+            />
+          </div>
+
+          <form id="detectionForm">
+            <div class="feature-grid" id="featureGrid">
+              {% for feat in feature_names %}
+              <div class="feature-item" data-name="{{ feat.lower() }}">
+                <label class="feat-label" title="{{ feat }}">{{ feat }}</label>
+                <input
+                  type="number"
+                  step="any"
+                  class="feat-input"
+                  name="{{ feat }}"
+                  id="feat_{{ loop.index }}"
+                  placeholder="0"
+                  value="0"
+                />
+              </div>
+              {% else %}
+              <div class="no-features">
+                No features available. Please train the model first.
+              </div>
+              {% endfor %}
+            </div>
+
+            <div class="detect-footer">
+              <button
+                type="submit"
+                class="btn btn-primary btn-lg"
+                id="detectBtn"
+                {%
+                if
+                not
+                model_ready
+                %}disabled{%
+                endif
+                %}
+              >
+                <span class="btn-text">⚡ Detect Botnet</span>
+                <span class="btn-spinner hidden" id="btnSpinner">⏳</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ── Result Panel ───────────────────────────────────────────────── -->
+        <div class="result-panel" id="resultSection">
+          <div class="result-placeholder" id="resultPlaceholder">
+            <div class="placeholder-icon">🔍</div>
+            <h3>Awaiting Analysis</h3>
+            <p>
+              Fill in the feature values and click
+              <strong>Detect Botnet</strong> to classify the traffic.
+            </p>
+          </div>
+
+          <!-- Result Card (hidden until prediction) -->
+          <div class="result-card hidden" id="resultCard">
+            <div class="result-badge" id="resultBadge"></div>
+            <div class="result-label" id="resultLabel"></div>
+            <div class="result-confidence">
+              <span>Confidence</span>
+              <div class="confidence-bar-wrap">
+                <div class="confidence-bar" id="confidenceBar"></div>
+              </div>
+              <span id="confidenceVal" class="conf-pct"></span>
+            </div>
+            <div class="prob-breakdown" id="probBreakdown"></div>
+            <button class="btn btn-outline btn-sm mt-1" onclick="resetResult()">
+              🔄 New Scan
+            </button>
+          </div>
+
+          <!-- Error Card -->
+          <div class="result-card error-card hidden" id="errorCard">
+            <div class="result-badge">❌</div>
+            <div class="error-msg" id="errorMsg"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p>
+        🛡 BotShield AI &nbsp;|&nbsp; Detection Engine &nbsp;|&nbsp; Model: {{
+        metrics.best_model if metrics else 'Not Trained' }}
+      </p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/detection.js') }}"></script>
+  </body>
+</html>

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BotShield AI — Live Monitor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:      #0d1117;
+      --bg2:     #161b22;
+      --bg3:     #1c2128;
+      --border:  #30363d;
+      --accent:  #58a6ff;
+      --green:   #3fb950;
+      --red:     #f85149;
+      --orange:  #d29922;
+      --text:    #c9d1d9;
+      --muted:   #8b949e;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; }
+
+    /* ── NAV ── */
+    nav {
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 16px; height: 48px;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 15px; }
+    .brand-icon { font-size: 18px; }
+    .nav-title { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-right: auto; }
+    .status-row { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+    .dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 1.5s infinite; }
+    .dot.hold { background: var(--orange); }
+    @keyframes blink { 50% { opacity: .3; } }
+    .status-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .clock { font-family: var(--mono); font-size: 12px; color: var(--accent); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg3); }
+    .nav-a { font-size: 12px; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 4px; transition: .15s; }
+    .nav-a:hover { color: var(--text); background: var(--bg3); }
+
+    /* ── LAYOUT ── */
+    .layout { display: flex; height: calc(100vh - 48px); overflow: hidden; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 210px; min-width: 210px;
+      background: var(--bg2); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 0; overflow-y: auto; padding: 12px; gap: 10px;
+    }
+    .sidebar::-webkit-scrollbar { width: 3px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .section-title { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+
+    /* Buttons */
+    .btn-row { display: flex; flex-direction: column; gap: 5px; }
+    .cbtn {
+      display: flex; align-items: center; gap: 7px;
+      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+      font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+      background: var(--bg3); color: var(--text); cursor: pointer; transition: .15s;
+    }
+    .cbtn:hover { border-color: var(--accent); color: var(--accent); }
+    .cbtn.primary { background: rgba(63,185,80,.12); border-color: rgba(63,185,80,.4); color: var(--green); }
+    .cbtn.primary:hover { background: rgba(63,185,80,.2); }
+    .cbtn.danger  { background: rgba(248,81,73,.1); border-color: rgba(248,81,73,.3); color: var(--red); }
+    .cbtn.danger:hover { background: rgba(248,81,73,.18); }
+    .cbtn:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* Speed */
+    .speed-wrap { display: flex; align-items: center; gap: 6px; }
+    .speed-lbl { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 24px; text-align: right; }
+    input[type=range] { flex: 1; appearance: none; height: 3px; background: var(--border); border-radius: 2px; outline: none; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+
+    /* Filter */
+    .filter-list { display: flex; flex-direction: column; gap: 3px; }
+    .fpill { width: 100%; text-align: left; padding: 6px 10px; font-family: 'Inter', sans-serif; font-size: 12px; border-radius: 5px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; transition: .12s; }
+    .fpill:hover { color: var(--text); background: var(--bg3); }
+    .fpill.active { background: rgba(88,166,255,.1); border-color: rgba(88,166,255,.3); color: var(--accent); }
+
+    /* Divider */
+    .sep { border: none; border-top: 1px solid var(--border); margin: 2px 0; }
+
+    /* ── CENTER ── */
+    .center { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Stats bar */
+    .stats-bar { display: grid; grid-template-columns: repeat(5,1fr); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .stat { padding: 10px 12px; border-right: 1px solid var(--border); }
+    .stat:last-child { border-right: none; }
+    .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .stat-val { font-family: var(--mono); font-size: 20px; font-weight: 500; line-height: 1.2; margin-top: 2px; }
+    .stat-sub { font-size: 10px; color: var(--muted); }
+
+    /* Feed bar */
+    .feed-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+    .feed-bar-lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .count-badge { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-left: auto; }
+    .mini-btn { font-size: 10px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: .12s; }
+    .mini-btn:hover { color: var(--text); border-color: var(--muted); }
+    .mini-btn.on { border-color: var(--accent); color: var(--accent); background: rgba(88,166,255,.08); }
+
+    /* Feed table */
+    .feed-scroll { flex: 1; overflow-y: auto; }
+    .feed-scroll::-webkit-scrollbar { width: 4px; }
+    .feed-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+    thead th { position: sticky; top: 0; z-index: 5; background: var(--bg2); color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 500; font-size: 10px; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tbody tr { border-bottom: 1px solid rgba(255,255,255,.04); transition: background .1s; animation: fadeIn .2s ease-out; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(-3px); } }
+    tbody tr:hover { background: rgba(255,255,255,.03); }
+    tbody tr.bot { background: rgba(248,81,73,.05); }
+    tbody tr.bot:hover { background: rgba(248,81,73,.09); }
+    td { padding: 6px 10px; white-space: nowrap; }
+
+    .label-badge { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: .5px; }
+    .conf-wrap { display: flex; align-items: center; gap: 5px; }
+    .conf-bar-inner { height: 3px; border-radius: 2px; min-width: 2px; max-width: 50px; }
+    .conf-txt { font-size: 10px; }
+
+    .no-data { text-align: center; color: var(--muted); padding: 50px 20px; font-size: 12px; }
+
+    /* ── RIGHT PANEL ── */
+    .right { width: 220px; min-width: 220px; background: var(--bg2); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; padding: 12px; gap: 14px; }
+    .right::-webkit-scrollbar { width: 3px; }
+    .right::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .kpi { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+    .kpi-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .kpi-val { font-family: var(--mono); font-size: 18px; font-weight: 500; margin-top: 2px; }
+
+    /* Right section titles */
+    .r-title { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
+
+    /* Alert log */
+    .alert-log { display: flex; flex-direction: column; gap: 5px; max-height: 200px; overflow-y: auto; }
+    .alert-log::-webkit-scrollbar { width: 3px; }
+    .alert-log::-webkit-scrollbar-thumb { background: var(--border); }
+    .alert-item { background: var(--bg3); border: 1px solid rgba(248,81,73,.2); border-radius: 5px; padding: 7px 9px; animation: fadeIn .2s; }
+    .alert-hdr { display: flex; justify-content: space-between; align-items: center; }
+    .alert-name { font-size: 11px; font-weight: 600; color: var(--red); }
+    .alert-time { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+    .alert-detail { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+    /* Toast */
+    #toasts { position: fixed; bottom: 16px; right: 16px; z-index: 999; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .toast { pointer-events: auto; background: var(--bg2); border: 1px solid rgba(248,81,73,.4); border-radius: 8px; padding: 10px 14px; display: flex; align-items: flex-start; gap: 10px; max-width: 280px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: slideUp .25s ease-out; }
+    @keyframes slideUp { from { opacity:0; transform:translateY(8px); } }
+    .toast.out { animation: slideDown .2s ease-in forwards; }
+    @keyframes slideDown { to { opacity:0; transform:translateY(8px); } }
+    .toast-ico { font-size: 16px; flex-shrink: 0; }
+    .toast-title  { font-weight: 600; color: var(--red); }
+    .toast-detail { color: var(--muted); font-size: 11px; margin-top: 1px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="brand"><span class="brand-icon">🛡️</span> BotShield AI</a>
+  <span class="nav-title">Live Monitor</span>
+  <div class="status-row">
+    <div class="dot" id="dot"></div>
+    <span class="status-lbl" id="statusLbl">Idle</span>
+  </div>
+  <div class="clock" id="clock">00:00:00</div>
+  <a href="/" class="nav-a">Home</a>
+  <a href="/dashboard" class="nav-a">Dashboard</a>
+  <a href="/detection" class="nav-a">Detection</a>
+</nav>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    {% if not model_ready %}
+    <div style="padding:8px;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.2);border-radius:6px;font-size:11px;color:var(--red);">
+      ⚠ Model not ready — run train_model.py first.
+    </div>
+    {% endif %}
+
+    <div>
+      <div class="section-title">Controls</div>
+      <div class="btn-row">
+        <button class="cbtn primary" id="btnStart" onclick="startFeed()" {% if not model_ready %}disabled{% endif %}>
+          <i class="bi bi-play-fill"></i> Start Feed
+        </button>
+        <button class="cbtn" id="btnPause" onclick="togglePause()" disabled>
+          <i class="bi bi-pause-fill"></i> Pause
+        </button>
+        <button class="cbtn danger" id="btnStop" onclick="stopFeed()" disabled>
+          <i class="bi bi-stop-fill"></i> Stop
+        </button>
+      </div>
+    </div>
+
+    <hr class="sep">
+
+    <div>
+      <div class="section-title">Speed</div>
+      <div class="speed-wrap">
+        <span class="speed-lbl">0.5×</span>
+        <input type="range" id="speedSlider" min="0.5" max="5" step="0.5" value="1" oninput="setSpeed(this.value)">
+        <span class="speed-lbl" id="speedLbl">1×</span>
+      </div>
+    </div>
+
+    <hr class="sep">
+
+    <div>
+      <div class="section-title">Filter</div>
+      <div class="filter-list">
+        <button class="fpill active" onclick="setFilter(this,'all')">All Traffic</button>
+        <button class="fpill" onclick="setFilter(this,'botnet')">Botnet Only</button>
+        <button class="fpill" onclick="setFilter(this,'normal')">Normal Only</button>
+      </div>
+    </div>
+
+    <hr class="sep">
+
+    <div>
+      <div class="section-title">Export</div>
+      <div class="btn-row">
+        <button class="cbtn" id="btnCSV"  onclick="exportCSV()"  disabled><i class="bi bi-download"></i> Download CSV</button>
+        <button class="cbtn" id="btnJSON" onclick="exportJSON()" disabled><i class="bi bi-file-code"></i> Export JSON</button>
+      </div>
+    </div>
+
+    <hr class="sep">
+
+    <div>
+      <div class="section-title">Split</div>
+      <canvas id="donutChart" height="130"></canvas>
+    </div>
+
+  </div>
+
+  <!-- CENTER -->
+  <div class="center">
+
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-lbl">Total</div>
+        <div class="stat-val" id="sTotal" style="color:var(--accent)">0</div>
+        <div class="stat-sub">events</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Botnet</div>
+        <div class="stat-val" id="sBots" style="color:var(--red)">0</div>
+        <div class="stat-sub">detected</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Normal</div>
+        <div class="stat-val" id="sNorm" style="color:var(--green)">0</div>
+        <div class="stat-sub">benign</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Threat %</div>
+        <div class="stat-val" id="sRate" style="color:var(--orange)">0%</div>
+        <div class="stat-sub">of session</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Events/sec</div>
+        <div class="stat-val" id="sEPS" style="color:var(--muted)">0</div>
+        <div class="stat-sub">throughput</div>
+      </div>
+    </div>
+
+    <div class="feed-bar">
+      <i class="bi bi-broadcast" style="color:var(--green);font-size:13px;"></i>
+      <span class="feed-bar-lbl">Live Feed</span>
+      <span class="count-badge" id="feedCount">0 events</span>
+      <button class="mini-btn on" id="scrollBtn" onclick="toggleScroll()"><i class="bi bi-lock-fill"></i> Auto-scroll</button>
+      <button class="mini-btn" onclick="clearFeed()"><i class="bi bi-trash3"></i> Clear</button>
+    </div>
+
+    <div class="feed-scroll" id="feedScroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Time</th>
+            <th>Dest Port</th>
+            <th>Fwd Bytes</th>
+            <th>Bwd Bytes</th>
+            <th>Pkts/s</th>
+            <th>Confidence</th>
+            <th>Label</th>
+          </tr>
+        </thead>
+        <tbody id="feedBody">
+          <tr><td colspan="8" class="no-data">Start the live feed to begin monitoring</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+
+    <div>
+      <div class="r-title">Live KPIs</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-lbl">Total</div><div class="kpi-val" id="kTotal" style="color:var(--accent)">0</div></div>
+        <div class="kpi"><div class="kpi-lbl">Botnet</div><div class="kpi-val" id="kBots" style="color:var(--red)">0</div></div>
+        <div class="kpi"><div class="kpi-lbl">Normal</div><div class="kpi-val" id="kNorm" style="color:var(--green)">0</div></div>
+        <div class="kpi"><div class="kpi-lbl">Conf</div><div class="kpi-val" id="kConf" style="color:var(--muted);font-size:14px">—</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="r-title">Threat Timeline (60s)</div>
+      <canvas id="timelineChart" height="100"></canvas>
+    </div>
+
+    <div>
+      <div class="r-title">P(Botnet) Trend</div>
+      <div style="height:80px;"><canvas id="probChart"></canvas></div>
+    </div>
+
+    <div>
+      <div class="r-title">Alert Log</div>
+      <div class="alert-log" id="alertLog">
+        <div style="font-size:11px;color:var(--muted);text-align:center;padding:10px 0;">No alerts yet</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// CLOCK
+function tick() { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US',{hour12:false}); }
+setInterval(tick, 1000); tick();
+
+// STATE
+const MAX_ROWS = 200, TL_LEN = 60, PROB_LEN = 80;
+let evtSrc=null,isRunning=false,isPaused=false,scrollLocked=true;
+let activeFilter='all',speed=1.0,rowCount=0,logCount=0;
+let pendingQ=[],dispTimer=null,sessionLog=[];
+let stats={total:0,bots:0,norm:0};
+let lastEPST=Date.now(),lastEPSC=0;
+
+// CHARTS
+const donutChart = new Chart(document.getElementById('donutChart'),{
+  type:'doughnut',
+  data:{ labels:['Normal','Botnet'], datasets:[{data:[1,0],backgroundColor:['#3fb950','#f85149'],borderWidth:0}] },
+  options:{
+    cutout:'70%', animation:{duration:300}, responsive:true,
+    plugins:{ legend:{position:'bottom',labels:{color:'#8b949e',font:{size:9},padding:6,boxWidth:8}} }
+  }
+});
+
+const tlW = new Array(TL_LEN).fill(null).map(()=>({b:0,t:0}));
+let tlTimer=null;
+const timelineChart = new Chart(document.getElementById('timelineChart'),{
+  type:'line',
+  data:{
+    labels: new Array(TL_LEN).fill(''),
+    datasets:[
+      {label:'Botnet',data:new Array(TL_LEN).fill(0),borderColor:'#f85149',backgroundColor:'rgba(248,81,73,.1)',fill:true,tension:.4,pointRadius:0,borderWidth:1.5},
+      {label:'Total', data:new Array(TL_LEN).fill(0),borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,.06)',fill:true,tension:.4,pointRadius:0,borderWidth:1,borderDash:[4,3]}
+    ]
+  },
+  options:{
+    animation:{duration:200},responsive:true,
+    plugins:{legend:{labels:{color:'#8b949e',font:{size:9},boxWidth:8,padding:6}}},
+    scales:{
+      x:{ticks:{display:false},grid:{color:'rgba(255,255,255,.04)'}},
+      y:{ticks:{color:'#8b949e',font:{size:8}},grid:{color:'rgba(255,255,255,.04)'},beginAtZero:true}
+    }
+  }
+});
+
+const probPts = new Array(PROB_LEN).fill(0);
+const probChart = new Chart(document.getElementById('probChart'),{
+  type:'line',
+  data:{labels:new Array(PROB_LEN).fill(''),datasets:[{data:probPts,borderColor:'#f85149',backgroundColor:'rgba(248,81,73,.08)',fill:true,tension:.4,pointRadius:0,borderWidth:1.5}]},
+  options:{
+    animation:false,responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      y:{min:0,max:100,ticks:{color:'#8b949e',font:{size:8},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'}},
+      x:{ticks:{display:false},grid:{display:false}}
+    }
+  }
+});
+
+// CONTROLS
+function startFeed(){
+  if(isRunning) return;
+  setStatus('live');
+  connectSSE();
+  tlTimer = setInterval(()=>{
+    tlW.shift(); tlW.push({b:0,t:0});
+    timelineChart.data.datasets[0].data = tlW.map(w=>w.b);
+    timelineChart.data.datasets[1].data = tlW.map(w=>w.t);
+    timelineChart.update('none');
+  }, 1000);
+}
+function stopFeed(){
+  disconnectSSE(); setStatus('idle');
+  [tlTimer,dispTimer].forEach(t=>{if(t)clearInterval(t);}); tlTimer=dispTimer=null;
+  pendingQ=[];
+}
+function togglePause(){
+  isPaused=!isPaused;
+  const b=document.getElementById('btnPause');
+  b.innerHTML = isPaused ? '<i class="bi bi-play-fill"></i> Resume' : '<i class="bi bi-pause-fill"></i> Pause';
+  document.getElementById('dot').className = isPaused ? 'dot hold' : 'dot live';
+  document.getElementById('statusLbl').textContent = isPaused ? 'Paused' : 'Live';
+}
+function setSpeed(v){
+  speed=parseFloat(v); document.getElementById('speedLbl').textContent=speed+'×';
+  if(dispTimer){ clearInterval(dispTimer); dispTimer=null; startDispatch(); }
+}
+function setFilter(el,f){
+  document.querySelectorAll('.fpill').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); activeFilter=f;
+}
+function exportCSV(){
+  if(!sessionLog.length) return;
+  const h=['seq','timestamp','dest_port','fwd_bytes','bwd_bytes','flow_pps','confidence','label'];
+  const rows=sessionLog.map(r=>h.map(k=>JSON.stringify(r[k]??'')).join(','));
+  dl([h.join(','),...rows].join('\n'),'text/csv',`botshield_${Date.now()}.csv`);
+}
+function exportJSON(){
+  if(!sessionLog.length) return;
+  dl(JSON.stringify(sessionLog,null,2),'application/json',`botshield_${Date.now()}.json`);
+}
+function dl(content,type,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click();
+}
+
+// SSE
+function connectSSE(){
+  if(evtSrc) evtSrc.close();
+  evtSrc=new EventSource('/api/live-stream');
+  evtSrc.onmessage=e=>{ try{ if(!isPaused) pendingQ.push(JSON.parse(e.data)); }catch(_){} };
+  startDispatch();
+}
+function disconnectSSE(){ if(evtSrc){evtSrc.close();evtSrc=null;} }
+function startDispatch(){
+  const ms=Math.max(50,Math.round(600/speed));
+  dispTimer=setInterval(()=>{ if(!isPaused&&pendingQ.length) handleEvent(pendingQ.shift()); }, ms);
+}
+
+// EVENT
+let _buf=[],_sched=false;
+function handleEvent(msg){
+  const pred=msg.prediction||{}, inp=msg.input||{};
+  const isBot=!!pred.is_botnet;
+  const conf=Math.max(0,Math.min(100,Number(pred.confidence||0)));
+  const label=pred.label||(isBot?'BOTNET':'NORMAL');
+  const seq=msg.seq||(stats.total+1);
+  const ts=new Date((msg.ts||Date.now()/1000)*1000).toLocaleTimeString('en-US',{hour12:false});
+
+  const destPort=Math.abs(Math.round(inp['Destination Port']||0));
+  const fwdLen  =Math.abs(Math.round(inp['Total Length of Fwd Packets']||0));
+  const bwdLen  =Math.abs(Math.round(inp['Total Length of Bwd Packets']||0));
+  const flowPPS =Math.abs(Number(inp['Flow Packets/s']||0)).toFixed(1);
+
+  const probs=pred.probabilities||{}; let botPct=conf;
+  for(const[k,v] of Object.entries(probs)) if(String(k).toUpperCase()==='BOTNET') botPct=Math.max(0,Math.min(100,Number(v)));
+  if(!isBot) botPct=100-conf;
+
+  if(activeFilter==='botnet'&&!isBot) return;
+  if(activeFilter==='normal'&&isBot)  return;
+
+  stats.total++; if(isBot) stats.bots++; else stats.norm++;
+
+  const last=tlW[TL_LEN-1]; last.t++; if(isBot) last.b++;
+  probPts.shift(); probPts.push(Math.round(botPct)); probChart.update('none');
+
+  if(isBot){ addAlert({seq,ts,conf,destPort,fwdLen,bwdLen}); if(conf>80) toast(`Botnet #${seq}`,`Port ${destPort} · ${conf.toFixed(1)}% confidence`); }
+
+  sessionLog.push({seq,timestamp:ts,dest_port:destPort,fwd_bytes:fwdLen,bwd_bytes:bwdLen,flow_pps:flowPPS,confidence:conf.toFixed(1),label});
+  if(sessionLog.length>5000) sessionLog.shift();
+
+  _buf.push({seq,ts,isBot,conf,label,destPort,fwdLen,bwdLen,flowPPS});
+  if(!_sched){_sched=true;requestAnimationFrame(flush);}
+  if(stats.total%4===0) updateStats();
+}
+
+function flush(){
+  _sched=false; if(!_buf.length) return;
+  const tbody=document.getElementById('feedBody');
+  const empty=tbody.querySelector('td[colspan]'); if(empty) empty.parentNode.remove();
+  const frag=document.createDocumentFragment();
+  for(const d of _buf){
+    rowCount++;
+    const c=d.isBot?'#f85149':'#3fb950', w=Math.round(d.conf);
+    const tr=document.createElement('tr');  if(d.isBot) tr.classList.add('bot');
+    tr.innerHTML=`
+      <td style="color:var(--muted)">${d.seq}</td>
+      <td style="color:var(--accent)">${d.ts}</td>
+      <td>${d.destPort}</td>
+      <td>${fmt(d.fwdLen)}</td>
+      <td style="color:var(--muted)">${fmt(d.bwdLen)}</td>
+      <td style="color:var(--muted)">${d.flowPPS}</td>
+      <td><div class="conf-wrap"><div class="conf-bar-inner" style="width:${w*0.5}px;background:${c}"></div><span class="conf-txt" style="color:${c}">${d.conf.toFixed(1)}%</span></div></td>
+      <td><span class="label-badge" style="color:${c};background:${c}18;border:1px solid ${c}44">${d.label}</span></td>`;
+    frag.appendChild(tr);
+  }
+  _buf=[];
+  tbody.insertBefore(frag,tbody.firstChild);
+  while(tbody.children.length>MAX_ROWS) tbody.removeChild(tbody.lastChild);
+  document.getElementById('feedCount').textContent=`${rowCount.toLocaleString()} events`;
+  if(scrollLocked) document.getElementById('feedScroll').scrollTop=0;
+  donutChart.data.datasets[0].data=[stats.norm,stats.bots]; donutChart.update('none');
+  updateStats(); enableExport();
+}
+
+function fmt(b){ if(!b||isNaN(b)||b<=0)return'0B'; if(b<1024)return b+'B'; return(b/1024).toFixed(1)+'K'; }
+
+function updateStats(){
+  document.getElementById('sTotal').textContent=stats.total.toLocaleString();
+  document.getElementById('sBots').textContent=stats.bots.toLocaleString();
+  document.getElementById('sNorm').textContent=stats.norm.toLocaleString();
+  document.getElementById('sRate').textContent=stats.total>0?((stats.bots/stats.total)*100).toFixed(1)+'%':'0%';
+  document.getElementById('kTotal').textContent=stats.total.toLocaleString();
+  document.getElementById('kBots').textContent=stats.bots.toLocaleString();
+  document.getElementById('kNorm').textContent=stats.norm.toLocaleString();
+  document.getElementById('kConf').textContent=sessionLog.length?sessionLog[sessionLog.length-1].confidence+'%':'—';
+  const now=Date.now(),el=(now-lastEPST)/1000;
+  if(el>=1){ document.getElementById('sEPS').textContent=Math.round((stats.total-lastEPSC)/el).toLocaleString(); lastEPSC=stats.total; lastEPST=now; }
+}
+
+function addAlert(d){
+  const el=document.getElementById('alertLog');
+  const empty=el.querySelector('div'); if(empty&&empty.textContent.includes('No alerts')) el.innerHTML='';
+  if(logCount>=50) el.removeChild(el.lastChild);
+  const div=document.createElement('div'); div.className='alert-item';
+  div.innerHTML=`<div class="alert-hdr"><span class="alert-name">Botnet #${d.seq}</span><span class="alert-time">${d.ts}</span></div>
+    <div class="alert-detail">Port: ${d.destPort} · Fwd: ${fmt(d.fwdLen)} · Bwd: ${fmt(d.bwdLen)}</div>
+    <div class="alert-detail">Confidence: ${d.conf.toFixed(1)}%</div>`;
+  el.insertBefore(div,el.firstChild); logCount++;
+}
+
+function toast(title,detail){
+  const c=document.getElementById('toasts'); if(c.children.length>3) return;
+  const el=document.createElement('div'); el.className='toast';
+  el.innerHTML=`<span class="toast-ico" style="color:var(--red)">⚠️</span><div><div class="toast-title">${title}</div><div class="toast-detail">${detail}</div></div>`;
+  c.appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>{ if(el.parentNode)c.removeChild(el); },200); },4000);
+}
+
+function toggleScroll(){
+  scrollLocked=!scrollLocked;
+  const b=document.getElementById('scrollBtn');
+  b.className=scrollLocked?'mini-btn on':'mini-btn';
+  b.innerHTML=scrollLocked?'<i class="bi bi-lock-fill"></i> Auto-scroll':'<i class="bi bi-unlock"></i> Manual';
+}
+function clearFeed(){
+  document.getElementById('feedBody').innerHTML='<tr><td colspan="8" class="no-data">Feed cleared</td></tr>';
+  rowCount=0;logCount=0;stats={total:0,bots:0,norm:0};sessionLog=[];pendingQ=[];
+  document.getElementById('feedCount').textContent='0 events';
+  document.getElementById('alertLog').innerHTML='<div style="font-size:11px;color:var(--muted);text-align:center;padding:10px 0;">No alerts yet</div>';
+  updateStats(); donutChart.data.datasets[0].data=[1,0]; donutChart.update('none'); enableExport();
+}
+function setStatus(s){
+  isRunning=(s==='live');
+  document.getElementById('dot').className=isRunning?'dot live':'dot';
+  document.getElementById('statusLbl').textContent=isRunning?'Live':'Idle';
+  document.getElementById('btnStart').disabled=isRunning;
+  document.getElementById('btnStop').disabled=!isRunning;
+  document.getElementById('btnPause').disabled=!isRunning;
+  if(!isRunning){isPaused=false;document.getElementById('btnPause').innerHTML='<i class="bi bi-pause-fill"></i> Pause';}
+  enableExport();
+}
+function enableExport(){const h=sessionLog.length>0;document.getElementById('btnCSV').disabled=!h;document.getElementById('btnJSON').disabled=!h;}
+
+setStatus('idle');
+</script>
+</body>
+</html>

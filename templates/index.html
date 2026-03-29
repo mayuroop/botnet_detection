@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BotShield AI – Botnet Detection System</title>
+    <meta
+      name="description"
+      content="ML-powered botnet detection system using network flow analysis with XGBoost and Random Forest."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+  </head>
+  <body>
+    <!-- ── Navigation ────────────────────────────────────────────────────────────── -->
+    <nav class="navbar">
+      <div class="nav-brand">
+        <span class="brand-icon">🛡</span>
+        <span class="brand-name"
+          >BotShield <span class="brand-accent">AI</span></span
+        >
+      </div>
+      <ul class="nav-links">
+        <li><a href="/" class="active">Home</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/detection">Detection</a></li>
+        <li><a href="/live">Live</a></li>
+      </ul>
+    </nav>
+
+    <!-- ── Hero ──────────────────────────────────────────────────────────────────── -->
+    <section class="hero">
+      <div class="hero-bg-grid"></div>
+      <div class="hero-content">
+        <div class="hero-badge">🔬 Machine Learning • Network Security</div>
+        <h1 class="hero-title">
+          Detect Botnet Traffic<br />
+          <span class="gradient-text">with AI Precision</span>
+        </h1>
+        <p class="hero-subtitle">
+          Real-time botnet detection using advanced ML models trained on network
+          flow data. Powered by XGBoost, Random Forest & Gradient Boosting.
+        </p>
+        <div class="hero-cta">
+          <a href="/detection" class="btn btn-primary">
+            <span>⚡ Run Detection</span>
+          </a>
+          <a href="/dashboard" class="btn btn-outline">
+            <span>📊 View Analytics</span>
+          </a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="radar-ring ring-1"></div>
+        <div class="radar-ring ring-2"></div>
+        <div class="radar-ring ring-3"></div>
+        <div class="radar-center">
+          <span class="radar-icon">🛡</span>
+        </div>
+        <div class="radar-dot dot-1"></div>
+        <div class="radar-dot dot-2"></div>
+        <div class="radar-dot dot-3 danger"></div>
+      </div>
+    </section>
+
+    <!-- ── Status Banner ─────────────────────────────────────────────────────────── -->
+    {% if not model_ready %}
+    <div class="status-banner warning">
+      <span>⚠</span>
+      <span
+        >Model not trained yet. Run <code>python model/train_model.py</code> to
+        train the model before using the system.</span
+      >
+    </div>
+    {% endif %}
+
+    <!-- ── Stats Cards ───────────────────────────────────────────────────────────── -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">System Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-value">
+              {% if metrics and metrics.dataset_stats %} {{
+              "{:,}".format(metrics.dataset_stats.total_rows) }} {% else %}–{%
+              endif %}
+            </div>
+            <div class="stat-label">Total Flow Records</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">🧬</div>
+            <div class="stat-value">
+              {% if metrics and metrics.dataset_stats %} {{
+              metrics.dataset_stats.total_features }} {% else %}–{% endif %}
+            </div>
+            <div class="stat-label">Network Features</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-value">
+              {% if metrics and metrics.metrics %} {{ metrics.metrics.accuracy
+              }}% {% else %}–{% endif %}
+            </div>
+            <div class="stat-label">Model Accuracy</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-value">
+              {% if metrics and metrics.metrics %} {{ metrics.metrics.f1_score
+              }}% {% else %}–{% endif %}
+            </div>
+            <div class="stat-label">F1 Score</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">🤖</div>
+            <div class="stat-value">
+              {% if metrics %} {{ metrics.best_model | truncate(10, True, '') }}
+              {% else %}–{% endif %}
+            </div>
+            <div class="stat-label">Best ML Model</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">🔴</div>
+            <div class="stat-value">
+              {% if metrics and metrics.dataset_stats %} {% set dist =
+              metrics.dataset_stats.class_distribution %} {% for k, v in
+              dist.items() %} {% if 'BOTNET' in k or 'Bot' in k %}{{
+              "{:,}".format(v) }}{% endif %} {% endfor %} {% else %}–{% endif %}
+            </div>
+            <div class="stat-label">Botnet Samples</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Model Performance ────────────────────────────────────────────────────── -->
+    {% if metrics and metrics.all_models %}
+    <section class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Model Comparison</h2>
+        <div class="model-cards">
+          {% for name, m in metrics.all_models.items() %} {% if name != '_best'
+          %}
+          <div
+            class="model-card {% if name == metrics.best_model %}best{% endif %}"
+          >
+            {% if name == metrics.best_model %}
+            <div class="best-badge">👑 Best</div>
+            {% endif %}
+            <h3 class="model-name">{{ name }}</h3>
+            <div class="model-metrics">
+              <div class="m-metric">
+                <span class="m-label">Accuracy</span>
+                <span class="m-val">{{ m.accuracy }}%</span>
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill"
+                    data-width="{{ m.accuracy }}"
+                  ></div>
+                </div>
+              </div>
+              <div class="m-metric">
+                <span class="m-label">F1 Score</span>
+                <span class="m-val">{{ m.f1_score }}%</span>
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill"
+                    data-width="{{ m.f1_score }}"
+                  ></div>
+                </div>
+              </div>
+              <div class="m-metric">
+                <span class="m-label">Precision</span>
+                <span class="m-val">{{ m.precision }}%</span>
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill"
+                    data-width="{{ m.precision }}"
+                  ></div>
+                </div>
+              </div>
+              <div class="m-metric">
+                <span class="m-label">Recall</span>
+                <span class="m-val">{{ m.recall }}%</span>
+                <div class="progress-bar">
+                  <div class="progress-fill" data-width="{{ m.recall }}"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endif %} {% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- ── How it Works ──────────────────────────────────────────────────────────── -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">How It Works</h2>
+        <div class="workflow">
+          <div class="wf-step">
+            <div class="wf-num">01</div>
+            <div class="wf-icon">📂</div>
+            <h4>Load Dataset</h4>
+            <p>
+              Parquet file is loaded and all columns are auto-detected,
+              including the label column.
+            </p>
+          </div>
+          <div class="wf-arrow">→</div>
+          <div class="wf-step">
+            <div class="wf-num">02</div>
+            <div class="wf-icon">🧹</div>
+            <h4>Preprocess</h4>
+            <p>
+              Cleans NaN, infinite values, outliers. Normalizes with
+              StandardScaler.
+            </p>
+          </div>
+          <div class="wf-arrow">→</div>
+          <div class="wf-step">
+            <div class="wf-num">03</div>
+            <div class="wf-icon">🏋</div>
+            <h4>Train Models</h4>
+            <p>
+              Trains RandomForest, XGBoost & GradientBoosting. Selects best by
+              F1.
+            </p>
+          </div>
+          <div class="wf-arrow">→</div>
+          <div class="wf-step">
+            <div class="wf-num">04</div>
+            <div class="wf-icon">🔍</div>
+            <h4>Detect</h4>
+            <p>
+              Submit network flows for instant botnet classification with
+              confidence scores.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Footer ─────────────────────────────────────────────────────────────────── -->
+    <footer class="footer">
+      <p>
+        🛡 BotShield AI &nbsp;|&nbsp; ML-Powered Botnet Detection &nbsp;|&nbsp;
+        Built with Flask + Scikit-learn + XGBoost
+      </p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        document
+          .querySelectorAll(".progress-fill[data-width]")
+          .forEach(function (el) {
+            var w = parseFloat(el.getAttribute("data-width"));
+            if (!isFinite(w)) w = 0;
+            w = Math.max(0, Math.min(100, w));
+            el.style.width = w + "%";
+          });
+      });
+    </script>
+  </body>
+</html>

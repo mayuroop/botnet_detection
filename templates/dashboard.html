@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analytics Dashboard – BotShield AI</title>
+    <meta
+      name="description"
+      content="Analytics dashboard showing dataset distribution, feature importance, confusion matrix, and model performance metrics."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-brand">
+        <span class="brand-icon">🛡</span>
+        <span class="brand-name"
+          >BotShield <span class="brand-accent">AI</span></span
+        >
+      </div>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/dashboard" class="active">Dashboard</a></li>
+        <li><a href="/detection">Detection</a></li>
+        <li><a href="/live">Live</a></li>
+      </ul>
+    </nav>
+
+    <!-- ── Page Header ─────────────────────────────────────────────────────────── -->
+    <div class="page-header">
+      <div class="container">
+        <h1 class="page-title">📊 Analytics Dashboard</h1>
+        <p class="page-sub">
+          Real-time model performance metrics, dataset insights, and
+          explainability visualizations.
+        </p>
+      </div>
+    </div>
+
+    {% if not model_ready %}
+    <div class="status-banner warning">
+      <span>⚠</span>
+      <span>Model not trained yet. Train the model to see analytics.</span>
+    </div>
+    {% endif %}
+
+    <div class="container dash-container">
+      <!-- ── Top KPI Row ────────────────────────────────────────────────────── -->
+      {% if metrics and metrics.metrics %}
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label">Accuracy</div>
+          <div class="kpi-value accent-blue">
+            {{ metrics.metrics.accuracy }}%
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Precision</div>
+          <div class="kpi-value accent-cyan">
+            {{ metrics.metrics.precision }}%
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Recall</div>
+          <div class="kpi-value accent-green">
+            {{ metrics.metrics.recall }}%
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">F1 Score</div>
+          <div class="kpi-value accent-yellow">
+            {{ metrics.metrics.f1_score }}%
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Best Model</div>
+          <div class="kpi-value accent-purple" style="font-size: 1.1rem">
+            {{ metrics.best_model }}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── Charts Row 1 ───────────────────────────────────────────────────── -->
+      <div class="chart-row">
+        <!-- Class Distribution -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>🔴 Class Distribution</h3>
+            <span class="chart-sub">Botnet vs Normal traffic</span>
+          </div>
+          <div class="chart-wrap chart-wrap-sm">
+            <canvas id="classDistChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Model Comparison -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>🤖 Model Comparison</h3>
+            <span class="chart-sub">F1 Score across classifiers</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="modelCompChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Charts Row 2 ───────────────────────────────────────────────────── -->
+      <div class="chart-row">
+        <!-- Feature Importance (SHAP) -->
+        <div class="chart-card wide">
+          <div class="chart-header">
+            <h3>🧬 Top Feature Importance (SHAP)</h3>
+            <span class="chart-sub"
+              >Features driving botnet classification</span
+            >
+          </div>
+          <div class="chart-wrap chart-wrap-tall">
+            <canvas id="featureImpChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Charts Row 3 ───────────────────────────────────────────────────── -->
+      <div class="chart-row">
+        <!-- Confusion Matrix -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>🎯 Confusion Matrix</h3>
+            <span class="chart-sub">True vs Predicted labels</span>
+          </div>
+          <div id="confMatrix" class="conf-matrix-wrap"></div>
+        </div>
+
+        <!-- Metric Radar -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>📡 Performance Radar</h3>
+            <span class="chart-sub">Multi-metric model overview</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p>
+        🛡 BotShield AI &nbsp;|&nbsp; Analytics Dashboard &nbsp;|&nbsp; Powered
+        by SHAP + Chart.js
+      </p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script>
+      // Pass server-side Jinja data to dashboard.js
+      window.SERVER_METRICS = {};
+    </script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  </body>
+</html>

@@ -1,0 +1,265 @@
+{
+  "best_model": "RandomForest",
+  "best_threshold": 0.29000000000000004,
+  "metrics": {
+    "accuracy": 99.9978,
+    "precision": 99.998,
+    "recall": 99.9974,
+    "f1_score": 99.9977,
+    "f1_bot": 99.998,
+    "threshold": 0.29000000000000004,
+    "confusion_matrix": [
+      [
+        25604,
+        0
+      ],
+      [
+        1,
+        19018
+      ]
+    ],
+    "label_names": [
+      "BOTNET",
+      "NORMAL"
+    ]
+  },
+  "all_models": {
+    "RandomForest": {
+      "accuracy": 99.9978,
+      "precision": 99.998,
+      "recall": 99.9974,
+      "f1_score": 99.9977,
+      "f1_bot": 99.998,
+      "threshold": 0.29000000000000004,
+      "confusion_matrix": [
+        [
+          25604,
+          0
+        ],
+        [
+          1,
+          19018
+        ]
+      ],
+      "label_names": [
+        "BOTNET",
+        "NORMAL"
+      ]
+    },
+    "XGBoost": {
+      "accuracy": 99.9978,
+      "precision": 99.998,
+      "recall": 99.9974,
+      "f1_score": 99.9977,
+      "f1_bot": 99.998,
+      "threshold": 0.37000000000000005,
+      "confusion_matrix": [
+        [
+          25604,
+          0
+        ],
+        [
+          1,
+          19018
+        ]
+      ],
+      "label_names": [
+        "BOTNET",
+        "NORMAL"
+      ]
+    },
+    "HistGradientBoosting": {
+      "accuracy": 99.9978,
+      "precision": 99.998,
+      "recall": 99.9974,
+      "f1_score": 99.9977,
+      "f1_bot": 99.998,
+      "threshold": 0.43000000000000005,
+      "confusion_matrix": [
+        [
+          25604,
+          0
+        ],
+        [
+          1,
+          19018
+        ]
+      ],
+      "label_names": [
+        "BOTNET",
+        "NORMAL"
+      ]
+    },
+    "_best": "RandomForest"
+  },
+  "shap_importance": [
+    {
+      "feature": "Avg Fwd Segment Size",
+      "importance": 0.081231
+    },
+    {
+      "feature": "Fwd Packet Length Max",
+      "importance": 0.080888
+    },
+    {
+      "feature": "Fwd Packet Length Mean",
+      "importance": 0.068903
+    },
+    {
+      "feature": "act_data_pkt_fwd",
+      "importance": 0.058844
+    },
+    {
+      "feature": "Total Length of Fwd Packets",
+      "importance": 0.054348
+    },
+    {
+      "feature": "Subflow Fwd Bytes",
+      "importance": 0.052323
+    },
+    {
+      "feature": "Avg Bwd Segment Size",
+      "importance": 0.045825
+    },
+    {
+      "feature": "Init_Win_bytes_forward",
+      "importance": 0.044845
+    },
+    {
+      "feature": "Destination Port",
+      "importance": 0.041894
+    },
+    {
+      "feature": "Bwd Packet Length Max",
+      "importance": 0.037395
+    },
+    {
+      "feature": "Subflow Fwd Packets",
+      "importance": 0.037217
+    },
+    {
+      "feature": "Fwd IAT Std",
+      "importance": 0.034872
+    },
+    {
+      "feature": "Bwd Packet Length Mean",
+      "importance": 0.031546
+    },
+    {
+      "feature": "Bwd Packet Length Std",
+      "importance": 0.029357
+    },
+    {
+      "feature": "Fwd Header Length",
+      "importance": 0.027453
+    },
+    {
+      "feature": "Bwd Packet Length Min",
+      "importance": 0.024559
+    },
+    {
+      "feature": "Subflow Bwd Packets",
+      "importance": 0.021861
+    },
+    {
+      "feature": "Total Fwd Packets",
+      "importance": 0.019673
+    },
+    {
+      "feature": "Total Length of Bwd Packets",
+      "importance": 0.019373
+    },
+    {
+      "feature": "Subflow Bwd Bytes",
+      "importance": 0.016263
+    }
+  ],
+  "dataset_stats": {
+    "total_rows": 223112,
+    "total_features": 77,
+    "class_distribution": {
+      "BOTNET": 128016,
+      "NORMAL": 95096
+    },
+    "feature_names": [
+      "Destination Port",
+      "Flow Duration",
+      "Total Fwd Packets",
+      "Total Backward Packets",
+      "Total Length of Fwd Packets",
+      "Total Length of Bwd Packets",
+      "Fwd Packet Length Max",
+      "Fwd Packet Length Min",
+      "Fwd Packet Length Mean",
+      "Fwd Packet Length Std",
+      "Bwd Packet Length Max",
+      "Bwd Packet Length Min",
+      "Bwd Packet Length Mean",
+      "Bwd Packet Length Std",
+      "Flow Bytes/s",
+      "Flow Packets/s",
+      "Flow IAT Mean",
+      "Flow IAT Std",
+      "Flow IAT Max",
+      "Flow IAT Min",
+      "Fwd IAT Total",
+      "Fwd IAT Mean",
+      "Fwd IAT Std",
+      "Fwd IAT Max",
+      "Fwd IAT Min",
+      "Bwd IAT Total",
+      "Bwd IAT Mean",
+      "Bwd IAT Std",
+      "Bwd IAT Max",
+      "Bwd IAT Min",
+      "Fwd PSH Flags",
+      "Bwd PSH Flags",
+      "Fwd URG Flags",
+      "Bwd URG Flags",
+      "Fwd Header Length",
+      "Bwd Header Length",
+      "Fwd Packets/s",
+      "Bwd Packets/s",
+      "Min Packet Length",
+      "Max Packet Length",
+      "Packet Length Mean",
+      "Packet Length Std",
+      "Packet Length Variance",
+      "FIN Flag Count",
+      "SYN Flag Count",
+      "RST Flag Count",
+      "PSH Flag Count",
+      "ACK Flag Count",
+      "URG Flag Count",
+      "CWE Flag Count",
+      "ECE Flag Count",
+      "Down/Up Ratio",
+      "Average Packet Size",
+      "Avg Fwd Segment Size",
+      "Avg Bwd Segment Size",
+      "Fwd Avg Bytes/Bulk",
+      "Fwd Avg Packets/Bulk",
+      "Fwd Avg Bulk Rate",
+      "Bwd Avg Bytes/Bulk",
+      "Bwd Avg Packets/Bulk",
+      "Bwd Avg Bulk Rate",
+      "Subflow Fwd Packets",
+      "Subflow Fwd Bytes",
+      "Subflow Bwd Packets",
+      "Subflow Bwd Bytes",
+      "Init_Win_bytes_forward",
+      "Init_Win_bytes_backward",
+      "act_data_pkt_fwd",
+      "min_seg_size_forward",
+      "Active Mean",
+      "Active Std",
+      "Active Max",
+      "Active Min",
+      "Idle Mean",
+      "Idle Std",
+      "Idle Max",
+      "Idle Min"
+    ],
+    "imbalance_ratio": 0.7
+  }
+}
